@@ -39,6 +39,7 @@ class CSVDatabaseSeeder:
         self._csv_file_path = csv_file_path
         self._db_session = db_session
 
+
     async def is_db_populated(self) -> bool:
         """
         Check if the MovieModel table has at least one record.
@@ -328,6 +329,14 @@ class CSVDatabaseSeeder:
             print(f"Unexpected error: {e}")
             raise
 
+async def seed_user_groups(db: AsyncSession) -> None:
+    for group in UserGroupEnum:
+        exists = await db.scalar(
+            select(UserGroupModel).where(UserGroupModel.name == group)
+        )
+        if not exists:
+            db.add(UserGroupModel(name=group))
+    await db.commit()
 
 async def main() -> None:
     """
@@ -337,6 +346,7 @@ async def main() -> None:
     settings = get_settings()
     async with get_db_contextmanager() as db_session:
         seeder = CSVDatabaseSeeder(settings.PATH_TO_MOVIES_CSV, db_session)
+        await seed_user_groups(db_session)
 
         if not await seeder.is_db_populated():
             try:
